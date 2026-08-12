@@ -27,15 +27,15 @@ const PALM = [0, 5, 9, 13, 17];
 // Default zone boundaries as fractions of frame width (0..1).
 // Left zone: x < LEFT_EDGE · Center: LEFT_EDGE..RIGHT_EDGE · Right zone: x > RIGHT_EDGE
 const DEFAULT_BOUNDARIES = {
-  low:    { left: 0.22, right: 0.78 },   // wide center = big movement needed
-  medium: { left: 0.30, right: 0.70 },
-  high:   { left: 0.38, right: 0.62 }    // narrow center = easier to trigger
+  low:    { left: 0.26, right: 0.74 },   // wide center = big movement needed
+  medium: { left: 0.34, right: 0.66 },
+  high:   { left: 0.42, right: 0.58 }    // narrow center = easier to trigger
 };
 
 const ZONE_CHANGE_BUFFER = 0.04;  // hysteresis around zone edges (prevents flicker)
 const REARM_REST_MS = 220;        // hand must sit still this long before re-arming
-const ARRIVE_HOLD_MS = 120;       // hand must hold the far zone this long to confirm arrival
-const DROPOUT_MS = 150;           // tracking dropout tolerated mid-swipe
+const ARRIVE_HOLD_MS = 90;        // hand must hold the far zone this long to confirm arrival
+const DROPOUT_MS = 300;           // tracking dropout tolerated mid-swipe (hand clipping at frame edges)
 const MIN_FIRE_GAP = 400;         // absolute ms between fires
 const GET_READY_MS = 1500;        // calibration countdown
 const CALIB_WINDOW_MS = 8000;     // calibration capture window
@@ -376,7 +376,9 @@ function finishCalibration() {
 
   if (rightStarts.length >= MIN_CALIB_SAMPLES && leftEnds.length >= MIN_CALIB_SAMPLES) {
     const learnedLeft = (percentile(rightStarts, 0.50) + percentile(leftEnds, 0.30)) / 2;
-    const left = Math.min(0.48, Math.max(0.12, learnedLeft));
+    // Clamp to a sane range: far enough out to need a real swipe, but far
+    // enough in that the hand is still fully visible (not clipped at the edge).
+    const left = Math.min(0.45, Math.max(0.20, learnedLeft));
     calibrated = {
       boundaries: { left, right: 1 - left },
       samples: samples.length
