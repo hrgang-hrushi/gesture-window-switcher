@@ -1,82 +1,156 @@
 # Gesture Window Switcher
 
-Lives in your macOS menu bar (🖐️ icon). Swipe your open hand left or right in
-front of your webcam and it sends the same shortcut as a 4-finger trackpad
-swipe, so you can switch between full-screen windows/Spaces without a
-trackpad.
+Swipe your hand left or right in front of your Mac's camera to switch
+between full-screen desktops (Spaces) — like a 4-finger trackpad swipe,
+but with your hand in the air. The app lives quietly in your menu bar as a
+🖐️ icon.
 
-**Nothing is recorded.** Camera frames are read, analyzed in memory, and
-thrown away immediately. No video is written to disk, stored, or sent over
-the network. The hand-tracking model runs entirely on your machine (its code
-is loaded once from a CDN at startup, same as loading any web page's
-JavaScript — your camera footage itself never leaves your device).
+**Nothing is recorded.** Your camera frames are analyzed on your Mac in
+memory and thrown away instantly. No video is saved, stored, or sent
+anywhere. The hand-tracking model runs on your device.
 
-## Setup
+---
 
-1. Install [Node.js](https://nodejs.org) if you don't have it.
-2. In this folder, run:
-   ```
-   npm install
-   npm start
-   ```
-3. macOS will prompt for **Camera** access — allow it.
-4. Go to **System Settings → Privacy & Security → Accessibility**, and enable
-   this app (it needs this to simulate the swipe keystroke — without it,
-   detection will run but nothing will actually switch windows).
-5. Look for the 🖐️ icon in your menu bar — that's the app. Click it for
-   status, pause/resume, sensitivity, shortcut choice, and an optional
-   camera preview.
+## Requirements
+
+- A Mac with a built-in or external camera (webcam)
+- [Node.js](https://nodejs.org) — click the big green button, install it,
+  and accept all defaults. (You only need this to run the app; after
+  installing it you never have to think about it again.)
+- Two or more desktops set up (see step 6 below — this is a very common
+  reason "it doesn't do anything")
+
+---
+
+## Setup (10 minutes, most of it one-time permissions)
+
+### 1. Open Terminal
+
+Press `Cmd + Space`, type **Terminal**, and press Enter.
+
+### 2. Download the app
+
+```bash
+cd ~/Downloads/gesture-window-switcher
+```
+
+If the folder is somewhere else, type `cd ` (with a space), then drag the
+folder into the Terminal window, and press Enter.
+
+### 3. Install the dependencies (first time only)
+
+```bash
+npm install
+```
+
+This downloads the tools the app needs. It takes a minute and only needs
+to be done once.
+
+### 4. Start the app
+
+```bash
+npm start
+```
+
+Keep this Terminal window open while you use the app — closing it quits
+the app.
+
+### 5. Grant camera permission
+
+macOS will ask *"Electron wants to use your camera"* — click **Allow**.
+If you missed it, or the app can't see your hand:
+
+> **System Settings → Privacy & Security → Camera** → enable **Electron**
+
+### 6. Set up at least 2 desktops (important!)
+
+The app sends the same shortcut as a trackpad swipe, and macOS only
+switches desktops if you have more than one.
+
+1. Press **F3** (or swipe up with 3 fingers) to open Mission Control
+2. Move your cursor to the very top of the screen
+3. Click the **+** button in the top-right corner (add a desktop)
+4. Add a second one if you like, then click one of the desktops to return
+
+### 7. Grant accessibility permission (required for swiping to work)
+
+Without this, the app can track your hand but **cannot switch anything**.
+
+> **System Settings → Privacy & Security → Accessibility** → enable
+> **Electron**
+
+> If Electron isn't listed, run the app first (step 4), then check again.
+> You may need to restart the app after granting it: menu bar 🖐️ → Quit,
+> then `npm start` again.
+
+### 8. Verify it works (30 seconds)
+
+Click the **🖐️** icon in your menu bar and choose **Test Action (Ctrl+→)**.
+
+- ✅ Your desktop switches → everything is working. Swipe away!
+- ❌ Nothing happens → you probably don't have 2+ desktops (step 6), or
+  the Accessibility permission (step 7) isn't granted.
+
+---
 
 ## Using it
 
-- Hold your open hand up so the camera can see it, then swipe it briskly
-  left or right (like turning a small steering wheel), roughly all the way
-  across the frame.
-- Slow or small movements are ignored on purpose, so it doesn't fire from
-  normal typing/desk movement.
-- If nothing happens even though you see the tray icon flash ⬅️/➡️, the
-  Accessibility permission (step 4) probably isn't granted yet.
+1. Make sure your hand is visible to the camera, open palm
+2. **Swipe left → right** across the camera view: go to the next desktop
+3. **Swipe right → left**: go to the previous desktop
+4. Let your hand come to rest briefly between swipes so the return motion
+   isn't counted as another swipe
 
-## Settings (from the menu bar dropdown)
+The tray icon flashes ⬅️ / ➡️ every time it fires, so you always know it
+saw you.
 
-- **Pause/Resume** — turn detection off without quitting
-- **Show Camera Preview** — a small floating grayscale window with the live
-  feed, useful for aiming/testing, off by default
-- **Sensitivity** — Low/Medium/High controls how big and fast a swipe needs
-  to be to trigger
-- **Calibrate to My Swipes** — teaches the detector your natural swipe
-  speed and distance: swipe left/right at least 3 times during the 8-second
-  window. Thresholds are set slightly below what you do, so your swipes
-  always register. Saved across restarts.
-- **Switch Shortcut** — choose which macOS shortcut gets sent:
-  - *Control + Arrow* (default) — matches macOS's built-in Spaces/full-screen
-    app switching
-  - *Cmd + `* — cycles between windows of the current app instead
+---
 
-  If you've customized your own Mission Control shortcuts in System
-  Settings, pick whichever option matches, or edit the key codes directly in
-  `macActions.js`.
+## Menu bar settings (click the 🖐️ icon)
 
-## Known limitations
+| Setting | What it does |
+|---|---|
+| **Pause / Resume Detection** | Stop/start hand tracking without quitting |
+| **Show Camera Preview** | Small floating window showing the camera feed + zone lines — great for aiming |
+| **Sensitivity** | Low / Medium / High — how far your hand must travel to trigger |
+| **Calibrate to My Swipes** | Swipe left/right a few times during the 8-second window; the app remembers your reach |
+| **Test Action (Ctrl+→)** | Sends one real Ctrl+→ keystroke so you can confirm permissions work |
+| **Switch Shortcut** | `Ctrl+Arrow` = switch desktops (default) · `` Cmd+` `` = cycle windows of the current app |
+| **Quit** | Exit the app |
 
-- Needs decent, consistent lighting to track your hand reliably.
-- Works with one hand at a time (numHands: 1) — simplest and most reliable
-  for this use case.
-- Built and tested for macOS only; the AppleScript keystroke bridge is
-  macOS-specific.
-- This is a personal local tool, not signed/notarized for distribution —
-  the Accessibility permission grant is tied to this specific build on this
-  specific machine. If you rebuild it, you'll need to re-grant permission.
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Tray flashes ⬅️/➡️ but nothing switches | You need 2+ desktops (step 6) or Accessibility permission (step 7) |
+| Tray flashes ⚠️ | Hover the tray icon — it shows the exact reason |
+| "Camera stream is stuck" window | Camera in use by another app (FaceTime/Zoom) or Camera permission missing |
+| Hand not detected at all | Lighting — face a light source; keep your hand close enough to fill the frame |
+| Swipes fire in both directions from one motion | Rest your hand between swipes (the app ignores the return stroke only after a pause) |
+| App won't start | Run `npm install` again, then `npm start` |
+
+---
 
 ## Project structure
 
 ```
-main.js                    Electron main process: tray icon, menu, IPC, app lifecycle
-preload.js                  Safe bridge between renderer and main process
-macActions.js                Sends the actual swipe keystroke via AppleScript
-renderer/index.html          Hidden window - runs camera + hand tracking in the background
-renderer/gestureDetector.js  MediaPipe hand tracking + swipe detection algorithm (v2)
-renderer/preview.html        Optional floating grayscale preview window
-renderer/previewOverlay.js   Draws hand position/thresholds on the preview window
-renderer/camera.js           Drives the preview window's camera feed
+main.js                    Menu bar app: tray icon, menu, shortcuts, IPC
+preload.js                 Small bridge between the app windows
+macActions.js              Sends the Ctrl+Arrow keystroke via AppleScript
+renderer/index.html        Hidden window that runs the camera + tracking
+renderer/gestureDetector.js  MediaPipe hand tracking + swipe detection (zone-based)
+renderer/preview.html      Optional floating camera preview window
+renderer/previewOverlay.js Draws hand position + zone lines on the preview
+renderer/camera.js         Camera feed for the preview window
 ```
+
+---
+
+## Notes
+
+- macOS only (the keystroke bridge uses AppleScript)
+- One hand at a time — deliberately simple and reliable
+- Not signed/notarized, so permissions are tied to this build on this
+  machine. If you rebuild or move the app, grant permissions again.
