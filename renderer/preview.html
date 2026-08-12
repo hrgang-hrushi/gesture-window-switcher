@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Gesture Preview</title>
+  <style>
+    body { margin: 0; background: #111; overflow: hidden; -webkit-app-region: drag; }
+    #wrap { position: relative; width: 260px; height: 220px; }
+    video, canvas { position: absolute; top: 0; left: 0; width: 260px; height: 195px; }
+    video { filter: grayscale(100%) contrast(1.1); }
+    #status {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 25px;
+      background: #1a1a1a; color: #ddd; font: 11px -apple-system, sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      -webkit-app-region: no-drag;
+    }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="overlay" width="260" height="195"></canvas>
+    <div id="status">Nothing recorded — local preview only</div>
+  </div>
+  <script type="module" src="camera.js"></script>
+  <script type="module" src="previewOverlay.js"></script>
+</body>
+</html>

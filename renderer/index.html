@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Gesture Switcher — Detector</title>
+  <style>
+    body {
+      margin: 0;
+      background: #1c1c1f;
+      color: #e8e8ec;
+      font: 12px/1.45 -apple-system, sans-serif;
+      padding: 12px;
+      box-sizing: border-box;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    #camera-status {
+      white-space: pre-wrap;
+      color: #8a8a8a;
+      min-height: 90px;
+    }
+    #retry-btn {
+      display: none;
+      margin-top: 10px;
+      background: #ffd60a;
+      color: #1c1c1f;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font: 600 13px -apple-system, sans-serif;
+      cursor: pointer;
+    }
+    #retry-btn:hover { background: #ffe043; }
+  </style>
+</head>
+<body>
+  <div id="camera-status">Starting…</div>
+  <button id="retry-btn" onclick="window.electronAPI.cameraRetryClicked()">Retry camera</button>
+
+  <video id="video" autoplay playsinline muted style="display:none;"></video>
+  <canvas id="scratch" width="320" height="240" style="display:none;"></canvas>
+
+  <script type="module" src="gestureDetector.js"></script>
+</body>
+</html>

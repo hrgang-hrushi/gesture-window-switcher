@@ -1,0 +1,14 @@
+{
+  "name": "gesture-window-switcher",
+  "version": "1.0.0",
+  "description": "Menu bar app: swipe your hand in front of the camera to switch macOS windows/Spaces, like a 4-finger trackpad swipe.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^31.0.0"
+  }
+}
