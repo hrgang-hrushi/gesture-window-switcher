@@ -1,6 +1,6 @@
 {
   "name": "gesture-window-switcher",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Menu bar app: swipe your hand in front of the camera to switch macOS windows/Spaces, like a 4-finger trackpad swipe.",
   "main": "main.js",
   "author": "Hrushikesh Gangala <bussiwhrushi@gmail.com>",
@@ -25,7 +25,7 @@
   ],
   "scripts": {
     "start": "electron .",
-    "check": "node --check main.js && node --check preload.js && node --check macActions.js && node --check renderer/zoneStateMachine.mjs && node --check renderer/gestureDetector.js && node --check renderer/camera.js && node --check renderer/previewOverlay.js",
+    "check": "node --check main.js && node --check preload.js && node --check macActions.js && node --check settingsStore.js && node --check renderer/zoneStateMachine.mjs && node --check renderer/gestureDetector.js && node --check renderer/camera.js && node --check renderer/previewOverlay.js",
     "test": "node --test test/*.test.mjs",
     "dist:mac": "electron-builder --mac --publish never"
   },
@@ -43,10 +43,12 @@
       "main.js",
       "preload.js",
       "macActions.js",
+      "settingsStore.js",
       "renderer/**/*",
       "package.json"
     ],
     "mac": {
+      "icon": "build/icon.icns",
       "category": "public.app-category.productivity",
       "target": [
         {

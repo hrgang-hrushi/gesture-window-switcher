@@ -2,15 +2,18 @@ const { app, Tray, Menu, BrowserWindow, ipcMain, nativeImage, systemPreferences 
 const path = require('path');
 const fs = require('fs');
 const macActions = require('./macActions');
+const { loadSettings, saveSettings } = require('./settingsStore');
 
 let tray = null;
 let detectorWindow = null;   // hidden window that runs the camera + hand tracking
 let previewWindow = null;    // optional small floating preview, opened on demand
 let isActive = true;
-let currentSensitivity = 'medium';
+let settings = { sensitivity: 'medium', shortcut: 'control-arrow', openAtLogin: false };
 let lastSwipeAt = 0;
 
-const CALIBRATION_PATH = path.join(app.getPath('userData'), 'calibration.json');
+const USER_DATA = app.getPath('userData');
+const CALIBRATION_PATH = path.join(USER_DATA, 'calibration.json');
+const SETTINGS_PATH = path.join(USER_DATA, 'settings.json');
 
 function loadJson(file) {
   try {
@@ -31,6 +34,14 @@ function saveJson(file, data) {
 
 const loadCalibration = () => loadJson(CALIBRATION_PATH);
 const saveCalibration = (t) => saveJson(CALIBRATION_PATH, t);
+
+function persistSettings(patch) {
+  try {
+    settings = saveSettings(SETTINGS_PATH, { ...settings, ...patch });
+  } catch (err) {
+    console.error('Failed to save settings:', err.message);
+  }
+}
 
 function sendToDetector(channel, payload) {
   if (detectorWindow && !detectorWindow.isDestroyed()) {
@@ -94,15 +105,24 @@ function flashTray(text, ms) {
 }
 
 function setSensitivity(level) {
-  currentSensitivity = level;
-  sendToDetector('set-sensitivity', level);
+  persistSettings({ sensitivity: level });
+  sendToDetector('set-sensitivity', settings.sensitivity);
   if (tray) tray.setContextMenu(buildMenu());
 }
 
 function setShortcut(name) {
-  if (macActions.setShortcut(name) && tray) {
-    tray.setContextMenu(buildMenu());
+  if (macActions.setShortcut(name)) {
+    persistSettings({ shortcut: name });
+    if (tray) tray.setContextMenu(buildMenu());
   }
+}
+
+function setOpenAtLogin(enabled) {
+  persistSettings({ openAtLogin: enabled });
+  if (process.platform === 'darwin' && app.isPackaged) {
+    app.setLoginItemSettings({ openAtLogin: settings.openAtLogin });
+  }
+  if (tray) tray.setContextMenu(buildMenu());
 }
 
 function buildMenu() {
@@ -129,9 +149,9 @@ function buildMenu() {
     {
       label: 'Sensitivity',
       submenu: [
-        { label: 'Low (fewer false triggers)', type: 'radio', checked: currentSensitivity === 'low', click: () => setSensitivity('low') },
-        { label: 'Medium (default)', type: 'radio', checked: currentSensitivity === 'medium', click: () => setSensitivity('medium') },
-        { label: 'High (easier to trigger)', type: 'radio', checked: currentSensitivity === 'high', click: () => setSensitivity('high') }
+        { label: 'Low (fewer false triggers)', type: 'radio', checked: settings.sensitivity === 'low', click: () => setSensitivity('low') },
+        { label: 'Medium (default)', type: 'radio', checked: settings.sensitivity === 'medium', click: () => setSensitivity('medium') },
+        { label: 'High (easier to trigger)', type: 'radio', checked: settings.sensitivity === 'high', click: () => setSensitivity('high') }
       ]
     },
     {
@@ -164,6 +184,13 @@ function buildMenu() {
       ]
     },
     { type: 'separator' },
+    {
+      label: 'Launch at Login',
+      type: 'checkbox',
+      checked: settings.openAtLogin,
+      click: (item) => setOpenAtLogin(!!item.checked)
+    },
+    { type: 'separator' },
     { label: 'Quit Gesture Switcher', click: () => app.quit() }
   ]);
 }
@@ -182,6 +209,12 @@ function actionError(direction) {
 }
 
 app.whenReady().then(async () => {
+  settings = loadSettings(SETTINGS_PATH);
+  macActions.setShortcut(settings.shortcut);
+  if (process.platform === 'darwin' && app.isPackaged) {
+    app.setLoginItemSettings({ openAtLogin: settings.openAtLogin });
+  }
+
   if (process.platform === 'darwin' && systemPreferences.askForMediaAccess) {
     try {
       await systemPreferences.askForMediaAccess('camera');
@@ -262,8 +295,9 @@ app.whenReady().then(async () => {
     }
   });
 
-  // After the detector window loads, hand it any saved calibration.
+  // After the detector window loads, restore saved sensitivity and calibration.
   detectorWindow.webContents.on('did-finish-load', () => {
+    sendToDetector('set-sensitivity', settings.sensitivity);
     const cal = loadCalibration();
     if (cal) {
       sendToDetector('set-calibration', cal);

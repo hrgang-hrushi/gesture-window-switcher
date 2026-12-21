@@ -8,6 +8,8 @@ Swipe your hand left or right in front of your Mac's camera to switch between fu
 
 **Nothing is recorded.** Your camera frames are analyzed on your Mac in memory using MediaPipe's Hand Landmarker and thrown away instantly. No video is saved, stored, or sent anywhere. (MediaPipe's WASM runtime and hand-landmarker model are fetched from CDN once at startup; camera data stays 100% on-device.)
 
+![How Gesture Window Switcher works](docs/how-it-works.svg)
+
 ---
 
 ## Requirements
@@ -94,6 +96,7 @@ The tray icon flashes ⬅️ or ➡️ whenever a swipe triggers.
 | **Calibrate to My Swipes** | Swipe left and right during the 8-second window to tailor zones to your reach |
 | **Test Action (Ctrl+→)** | Sends one real `Ctrl+→` keystroke to verify Accessibility permission |
 | **Switch Shortcut** | `Control + Arrow` (Spaces, default) · `` Cmd + ` `` (cycle app windows) |
+| **Launch at Login** | Automatically start in the menu bar when you sign in to macOS |
 | **Quit** | Exit the app |
 
 ---
