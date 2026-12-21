@@ -1,0 +1,42 @@
+name: Bug Report
+description: Report a problem with hand tracking, permissions, or macOS packaging
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting a bug! Please include your macOS version and whether you ran the `.app` release or `npm start`.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe what went wrong and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version / install method
+      placeholder: "e.g. v1.0.1 DMG or main branch via npm start"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version & chip
+      placeholder: "e.g. macOS 15.2 (Apple M2)"
+    validations:
+      required: true
+  - type: checkboxes
+    id: permissions
+    attributes:
+      label: Permissions checked
+      options:
+        - label: Camera permission enabled in System Settings → Privacy & Security → Camera
+        - label: Accessibility permission enabled in System Settings → Privacy & Security → Accessibility
+        - label: Verified "Test Action (Ctrl+→)" works from the 🖐️ menu
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots (optional)
+      render: shell

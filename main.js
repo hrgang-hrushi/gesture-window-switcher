@@ -1,4 +1,4 @@
-const { app, Tray, Menu, BrowserWindow, ipcMain, nativeImage } = require('electron');
+const { app, Tray, Menu, BrowserWindow, ipcMain, nativeImage, systemPreferences } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const macActions = require('./macActions');
@@ -7,6 +7,7 @@ let tray = null;
 let detectorWindow = null;   // hidden window that runs the camera + hand tracking
 let previewWindow = null;    // optional small floating preview, opened on demand
 let isActive = true;
+let currentSensitivity = 'medium';
 let lastSwipeAt = 0;
 
 const CALIBRATION_PATH = path.join(app.getPath('userData'), 'calibration.json');
@@ -21,6 +22,7 @@ function loadJson(file) {
 
 function saveJson(file, data) {
   try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify(data, null, 2));
   } catch (err) {
     console.error('Failed to save ' + file + ':', err.message);
@@ -30,8 +32,14 @@ function saveJson(file, data) {
 const loadCalibration = () => loadJson(CALIBRATION_PATH);
 const saveCalibration = (t) => saveJson(CALIBRATION_PATH, t);
 
+function sendToDetector(channel, payload) {
+  if (detectorWindow && !detectorWindow.isDestroyed()) {
+    detectorWindow.webContents.send(channel, payload);
+  }
+}
+
 // Keep the app out of the Dock and Cmd+Tab list - menu bar only.
-app.dock.hide();
+if (app.dock) app.dock.hide();
 
 function createDetectorWindow() {
   detectorWindow = new BrowserWindow({
@@ -54,7 +62,7 @@ function createDetectorWindow() {
 }
 
 function togglePreview() {
-  if (previewWindow) {
+  if (previewWindow && !previewWindow.isDestroyed()) {
     previewWindow.close();
     previewWindow = null;
     return;
@@ -71,16 +79,34 @@ function togglePreview() {
     }
   });
   previewWindow.loadFile(path.join(__dirname, 'renderer', 'preview.html'));
-  previewWindow.on('closed', () => { previewWindow = null; });
+  previewWindow.on('closed', () => {
+    previewWindow = null;
+    if (tray) tray.setContextMenu(buildMenu());
+  });
 }
 
 function flashTray(text, ms) {
+  if (!tray) return;
   tray.setTitle(text);
-  setTimeout(() => tray.setTitle('🖐️'), ms || 400);
+  setTimeout(() => {
+    if (tray && !tray.isDestroyed()) tray.setTitle('🖐️');
+  }, ms || 400);
+}
+
+function setSensitivity(level) {
+  currentSensitivity = level;
+  sendToDetector('set-sensitivity', level);
+  if (tray) tray.setContextMenu(buildMenu());
+}
+
+function setShortcut(name) {
+  if (macActions.setShortcut(name) && tray) {
+    tray.setContextMenu(buildMenu());
+  }
 }
 
 function buildMenu() {
-
+  const shortcut = macActions.getShortcut();
   return Menu.buildFromTemplate([
     { label: isActive ? 'Status: Active' : 'Status: Paused', enabled: false },
     { type: 'separator' },
@@ -88,7 +114,7 @@ function buildMenu() {
       label: isActive ? 'Pause Detection' : 'Resume Detection',
       click: () => {
         isActive = !isActive;
-        detectorWindow.webContents.send('set-active', isActive);
+        sendToDetector('set-active', isActive);
         tray.setContextMenu(buildMenu());
       }
     },
@@ -103,9 +129,9 @@ function buildMenu() {
     {
       label: 'Sensitivity',
       submenu: [
-        { label: 'Low (fewer false triggers)', click: () => detectorWindow.webContents.send('set-sensitivity', 'low') },
-        { label: 'Medium (default)', click: () => detectorWindow.webContents.send('set-sensitivity', 'medium') },
-        { label: 'High (easier to trigger)', click: () => detectorWindow.webContents.send('set-sensitivity', 'high') }
+        { label: 'Low (fewer false triggers)', type: 'radio', checked: currentSensitivity === 'low', click: () => setSensitivity('low') },
+        { label: 'Medium (default)', type: 'radio', checked: currentSensitivity === 'medium', click: () => setSensitivity('medium') },
+        { label: 'High (easier to trigger)', type: 'radio', checked: currentSensitivity === 'high', click: () => setSensitivity('high') }
       ]
     },
     {
@@ -118,7 +144,7 @@ function buildMenu() {
     {
       label: 'Calibrate to My Swipes',
       click: () => {
-        detectorWindow.webContents.send('start-calibration');
+        sendToDetector('start-calibration');
         flashTray('🎯', 600);
       }
     },
@@ -126,15 +152,15 @@ function buildMenu() {
       label: 'Reset Calibration',
       click: () => {
         try { fs.unlinkSync(CALIBRATION_PATH); } catch (_) {}
-        detectorWindow.webContents.send('reset-calibration');
+        sendToDetector('reset-calibration');
         flashTray('🧹');
       }
     },
     {
       label: 'Switch Shortcut',
       submenu: [
-        { label: 'Control + Arrow (Spaces, default)', click: () => macActions.setShortcut('control-arrow') },
-        { label: 'Cmd + ` (cycle app windows)', click: () => macActions.setShortcut('cmd-backtick') }
+        { label: 'Control + Arrow (Spaces, default)', type: 'radio', checked: shortcut === 'control-arrow', click: () => setShortcut('control-arrow') },
+        { label: 'Cmd + ` (cycle app windows)', type: 'radio', checked: shortcut === 'cmd-backtick', click: () => setShortcut('cmd-backtick') }
       ]
     },
     { type: 'separator' },
@@ -142,7 +168,28 @@ function buildMenu() {
   ]);
 }
 
-app.whenReady().then(() => {
+function actionError(direction) {
+  return (err) => {
+    if (!err) return;
+    const appLabel = app.isPackaged ? app.getName() : 'Electron';
+    const msg = /assistive/i.test(err.message)
+      ? `Accessibility permission missing — enable ${appLabel} in System Settings → Privacy & Security → Accessibility`
+      : err.message;
+    console.error('[action] swipe ' + direction + ' failed:', msg);
+    flashTray('⚠️', 1200);
+    if (tray) tray.setToolTip('Gesture Window Switcher — action failed: ' + msg);
+  };
+}
+
+app.whenReady().then(async () => {
+  if (process.platform === 'darwin' && systemPreferences.askForMediaAccess) {
+    try {
+      await systemPreferences.askForMediaAccess('camera');
+    } catch (err) {
+      console.warn('[camera] askForMediaAccess error:', err.message);
+    }
+  }
+
   // Text-only tray item - no icon asset needed.
   tray = new Tray(nativeImage.createEmpty());
   tray.setTitle('🖐️');
@@ -168,9 +215,7 @@ app.whenReady().then(() => {
   });
 
   ipcMain.on('camera-retry-clicked', () => {
-    if (detectorWindow && !detectorWindow.isDestroyed()) {
-      detectorWindow.webContents.send('camera-retry');
-    }
+    sendToDetector('camera-retry');
   });
 
   // Flash the tray title briefly when a swipe fires, as visual confirmation.
@@ -186,18 +231,6 @@ app.whenReady().then(() => {
     console.log('[swipe]', direction, '-> sending keys at', new Date().toLocaleTimeString());
     flashTray(direction === 'left' ? '⬅️' : '➡️', 250);
   });
-
-  function actionError(direction) {
-    return (err) => {
-      if (!err) return;
-      const msg = /assistive/i.test(err.message)
-        ? 'Accessibility permission missing — enable Electron in System Settings → Privacy & Security → Accessibility'
-        : err.message;
-      console.error('[action] swipe ' + direction + ' failed:', msg);
-      flashTray('⚠️', 1200);
-      tray.setToolTip('Gesture Window Switcher — action failed: ' + msg);
-    };
-  }
 
   // Live detector state -> preview overlay (hand position, phase, thresholds).
   let lastStateLog = 0;
@@ -232,8 +265,8 @@ app.whenReady().then(() => {
   // After the detector window loads, hand it any saved calibration.
   detectorWindow.webContents.on('did-finish-load', () => {
     const cal = loadCalibration();
-    if (cal && detectorWindow && !detectorWindow.isDestroyed()) {
-      detectorWindow.webContents.send('set-calibration', cal);
+    if (cal) {
+      sendToDetector('set-calibration', cal);
     }
   });
 });

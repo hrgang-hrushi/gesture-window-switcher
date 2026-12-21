@@ -1,4 +1,4 @@
-const { exec } = require('child_process');
+const { execFile } = require('child_process');
 
 // Key codes: 123 = Left Arrow, 124 = Right Arrow, 50 = ` (backtick)
 const SHORTCUTS = {
@@ -9,7 +9,13 @@ const SHORTCUTS = {
 let currentShortcut = 'control-arrow';
 
 function setShortcut(name) {
-  if (SHORTCUTS[name]) currentShortcut = name;
+  if (!SHORTCUTS[name]) return false;
+  currentShortcut = name;
+  return true;
+}
+
+function getShortcut() {
+  return currentShortcut;
 }
 
 // Runs a System Events AppleScript. Sending keys requires Accessibility
@@ -18,7 +24,7 @@ function setShortcut(name) {
 // the UI can surface them instead of failing silently.
 function run(scriptBody, onResult) {
   const script = `tell application "System Events"\n${scriptBody}\nend tell`;
-  exec(`osascript -e '${script}'`, (err, stdout, stderr) => {
+  execFile('osascript', ['-e', script], (err, _stdout, stderr) => {
     if (err) {
       const msg = (stderr || err.message || '').trim();
       console.error('AppleScript error:', msg);
@@ -37,4 +43,4 @@ function swipeRight(onResult) {
   run(SHORTCUTS[currentShortcut].right, onResult);
 }
 
-module.exports = { swipeLeft, swipeRight, setShortcut };
+module.exports = { SHORTCUTS, swipeLeft, swipeRight, setShortcut, getShortcut };

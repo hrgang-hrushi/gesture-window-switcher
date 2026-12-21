@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onSetCalibration: (callback) => ipcRenderer.on('set-calibration', (_e, val) => callback(val)),
   onResetCalibration: (callback) => ipcRenderer.on('reset-calibration', () => callback()),
   onCameraRetry: (callback) => ipcRenderer.on('camera-retry', () => callback()),
+  onDetectorState: (callback) => ipcRenderer.on('detector-state', (_e, val) => callback(val)),
 
   detectorReady: () => ipcRenderer.send('detector-ready'),
   cameraBlocked: () => ipcRenderer.send('camera-blocked'),
